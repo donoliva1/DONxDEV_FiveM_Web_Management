@@ -1,0 +1,17 @@
+require('dotenv').config();
+const express=require('express'),cors=require('cors'),helmet=require('helmet'),cookieParser=require('cookie-parser');
+const rateLimit=require('express-rate-limit');
+const authRoutes=require('./auth'),routes=require('./routes');
+const app=express();
+app.set('trust proxy',1);
+app.use(helmet());
+app.use(cors({origin:process.env.WEB_ORIGIN,credentials:true}));
+app.use(express.json({limit:'32kb'}));
+app.use(cookieParser());
+app.use(rateLimit({windowMs:60_000,limit:120,standardHeaders:true,legacyHeaders:false}));
+app.get('/health',(req,res)=>res.json({ok:true,service:'DONxDEV API'}));
+app.use('/auth',authRoutes);
+app.use('/api',routes);
+app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:'Internal server error'});});
+const port=Number(process.env.PORT||3001);
+app.listen(port,'0.0.0.0',()=>console.log(`DONxDEV API listening on ${port}`));
